@@ -79,3 +79,7 @@ python source/main.py --url "https://world.openfoodfacts.org/facets/categories/C
 ## DOI de Zenodo
 
 [https://doi.org/10.5281/zenodo.23438186](https://doi.org/10.5281/zenodo.23438186)
+
+## Licencia 
+
+El código fuente se distribuye bajo licencia MIT. El dataset derivado de Open Food Facts se distribuye bajo la licencia ODbL 1.0, y sus contenidos individuales están sujetos a DbCL.
