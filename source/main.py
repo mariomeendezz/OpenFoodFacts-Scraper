@@ -54,7 +54,7 @@ def main():
                 dt = time.monotonic() - t0
 
                 # Completar un mínimo de 6 segundos por producto.
-                time.sleep(max(0, 6 - dt))
+                # time.sleep(max(0, 6 - dt))
 
             if not next_url or page + 1 >= args.n_pages:
                 break

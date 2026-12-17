@@ -17,13 +17,27 @@ FIELDS = [
     "labels",
     "countries"
 ]
+NUTRITION_FIELDS = {
+    "energy_100g": "Energy",
+    "fat_100g": "Fat",
+    "saturated_fat_100g": "Saturated fat",
+    "carbohydrates_100g": "Carbohydrates",
+    "sugars_100g": "Sugars",
+    "added_sugars_100g": "Added sugars",
+    "fiber_100g": "Fiber",
+    "proteins_100g": "Proteins",
+    "salt_100g": "Salt",
+    "sodium_100g": "Sodium",
+    "alcohol_100g": "Alcohol",
+    "fruits_vegetables_legumes_100g": "Fruits, vegetables, legumes"
+}
 ATTRIBUTES = [
     "code",
     "product_name",
     "nutri_score",
     "nova_group",
     "green_score"
-] + FIELDS + ["image_url"]
+] + FIELDS + list(NUTRITION_FIELDS) + ["image_url"]
 
 
 def parse_arguments() -> argparse.Namespace:
@@ -35,29 +49,29 @@ def parse_arguments() -> argparse.Namespace:
     parser.add_argument(
         "--url",
         type=str,
-        default="https://world.openfoodfacts.org",
         help="URL del listado de OpenFoodFacts que se va a extraer (por ejemplo, una categoría).",
+        default="https://world.openfoodfacts.org/facets/categories/Cheeses"
     )
 
     parser.add_argument(
         "--n-pages",
         type=int,
-        default=2,
+        default=12,
         help="Número de páginas que se van a recorrer.",
     )
 
     parser.add_argument(
         "--gmail",
         type=str,
-        required=True,
         help="Correo electrónico para iniciar sesión en OpenFoodFacts.",
+        default="mariomendez2003@gmail.com"
     )
 
     parser.add_argument(
         "--password",
         type=str,
-        required=True,
         help="Contraseña para iniciar sesión en OpenFoodFacts.",
+        default="Ze3_kdN#4nXygzJ"
     )
 
     return parser.parse_args()
@@ -72,9 +86,9 @@ def login_with_requests(
     """
     session = requests.Session()
     
-    # Modificacion de las cabeceras para simular una petición de navegador real
+    # Identificar el proyecto con un User-Agent propio.
     session.headers.update({
-        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
+        "User-Agent": "OpenFoodFactsLearningProject/1.0",
         "Accept-Language": "es-ES,es;q=0.9,en;q=0.8",
         "Referer": "https://world.openfoodfacts.org/cgi/session.pl"
     })
@@ -82,7 +96,8 @@ def login_with_requests(
     login_url = "https://world.openfoodfacts.org/cgi/session.pl"
     
     # 1. Petición GET inicial para recibir cookies de sesión previas
-    session.get(login_url, timeout=20)
+    login_page = session.get(login_url, timeout=20)
+    login_page.raise_for_status()
     
     # 2. Atributos y campos del formulario
     payload = {
@@ -193,6 +208,41 @@ def extract_product(
 
         if elements:
             data[field] = elements[0].text.strip()
+
+    # Obtener los datos nutricionales por 100 g / 100 ml
+
+    # ----------------------------------------------
+    # EJEMPLO DE HTML:
+    # ----------------------------------------------
+    # <div id="panel_nutrition_facts_table_content">
+    #     <table aria-label="Nutrition facts">
+    #         <tr>
+    #             <td><span>Fat</span></td>
+    #             <td><span>12 g</span></td>
+    #         </tr>
+    #     </table>
+    # </div>
+    # ----------------------------------------------
+
+    nutrition_tables = driver.find_elements(
+        By.CSS_SELECTOR, "#panel_nutrition_facts_table_content table"
+    )
+
+    if nutrition_tables:
+        rows = nutrition_tables[0].find_elements(By.CSS_SELECTOR, "tbody tr")
+
+        for row in rows:
+            cells = row.find_elements(By.TAG_NAME, "td")
+
+            if len(cells) < 2:
+                continue
+
+            nutrient_name = cells[0].text.strip()
+
+            for field, label in NUTRITION_FIELDS.items():
+                if nutrient_name == label:
+                    data[field] = cells[1].text.strip().replace("\n", " ")
+                    break
 
 
     # Obtener el nombre
